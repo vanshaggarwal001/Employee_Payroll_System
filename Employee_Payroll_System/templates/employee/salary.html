@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty %}
+{% block title %}Salary &amp; payslips{% endblock %}
+{% block subtitle %}Your salary history.{% endblock %}
+{% block content %}
+<div class="card">
+  {% if payrolls %}<div class="table-responsive"><table class="table table-hover align-middle mb-0 sortable">
+    <thead><tr><th>Month</th><th class="text-end">Gross</th><th class="text-end">Deductions</th><th class="text-end">Net</th><th>Status</th><th class="text-end no-sort">Payslip</th></tr></thead><tbody>
+    {% for p in payrolls %}<tr><td data-value="{{ p.year * 100 + p.month }}">{{ month_names[p.month] }} {{ p.year }}</td><td class="text-end" data-value="{{ p.gross_salary }}">{{ p.gross_salary|money }}</td>
+      <td class="text-end" data-value="{{ p.total_deductions }}">{{ p.total_deductions|money }}</td><td class="text-end fw-semibold" data-value="{{ p.net_salary }}">{{ p.net_salary|money }}</td><td>{{ badge(p.status) }}</td>
+      <td class="text-end text-nowrap"><a class="btn btn-sm btn-light" href="{{ url_for('portal.salary_detail', payroll_id=p.id) }}"><i class="bi bi-eye"></i> View</a>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('portal.payslip', payroll_id=p.id) }}"><i class="bi bi-download"></i> PDF</a></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}{{ empty("No salary has been generated for you yet.", "receipt") }}{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% from "_macros.html" import month_select, year_select, attendance_calendar, attendance_summary %}
+{% block title %}My attendance{% endblock %}
+{% block subtitle %}{{ month_names[month] }} {{ year }}{% endblock %}
+{% block actions %}<form method="get" class="d-flex gap-2">{{ month_select(month) }}{{ year_select(year) }}<button class="btn btn-primary" type="submit">Show</button></form>{% endblock %}
+{% block content %}
+{{ attendance_summary(attendance) }}
+<div class="card"><div class="card-body">{{ attendance_calendar(attendance) }}</div></div>
+{% endblock %}

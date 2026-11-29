@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty, month_select, year_select %}
+{% block title %}Monthly attendance{% endblock %}
+{% block subtitle %}{{ month_names[month] }} {{ year }}. Percentage = (present + half days &times; 0.5) &divide; working days so far.{% endblock %}
+{% block actions %}
+<form method="post" action="{{ url_for('attendance.fill_month', month=month, year=year) }}"
+      data-confirm="Mark every unmarked working day of {{ month_names[month] }} {{ year }} (up to today) as Present for all active employees? Approved leave days are skipped.">
+  {{ form.hidden_tag() }}<button class="btn btn-outline-success" type="submit"><i class="bi bi-check2-all me-1"></i>Fill unmarked as present</button>
+</form>
+<a class="btn btn-primary" href="{{ url_for('reports.show', kind='attendance', month=month, year=year, department=department, q=q, export='csv') }}"><i class="bi bi-download me-1"></i>CSV</a>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body border-bottom">
+    <form class="row g-2" method="get">
+      <div class="col-6 col-lg-2">{{ month_select(month) }}</div>
+      <div class="col-6 col-lg-2">{{ year_select(year) }}</div>
+      <div class="col-sm-6 col-lg-3"><select class="form-select" name="department" aria-label="Department"><option value="">All departments</option>
+        {% for d in departments %}<option {{ 'selected' if d == department }}>{{ d }}</option>{% endfor %}</select></div>
+      <div class="col-sm-6 col-lg-3"><input class="form-control" name="q" value="{{ q }}" placeholder="Name or ID"></div>
+      <div class="col-lg-2"><button class="btn btn-primary w-100" type="submit">Show</button></div>
+    </form>
+    <div class="legend mt-3"><span class="att-P">P</span> Present <span class="att-H">H</span> Half day <span class="att-A">A</span> Absent
+      <span class="att-L">L</span> Leave <span class="att-O">O</span> Off <span class="att-N">-</span> Not marked</div>
+  </div>
+  {% if rows %}
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0 att-sheet sortable">
+    <thead><tr><th class="sticky-col">Employee</th>
+      <th class="text-end" title="Attendance percentage">%</th><th class="text-center" title="Present">P</th><th class="text-center" title="Half days">H</th><th class="text-center" title="Absent">A</th><th class="text-center total-end" title="Leave">L</th>
+      {% for d in days %}<th class="text-center no-sort">{{ d.day }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td class="sticky-col" data-value="{{ r.employee.name }}"><a href="{{ url_for('employees.view_employee', employee_id=r.employee.id, month=month, year=year) }}">{{ r.employee.name }}</a></td>
+        <td class="text-end fw-semibold" data-value="{{ r.percentage if r.percentage is not none else -1 }}">{{ r.percentage ~ "%" if r.percentage is not none else "-" }}</td>
+        <td class="text-center">{{ r.present }}</td><td class="text-center">{{ r.half }}</td><td class="text-center">{{ r.absent }}</td><td class="text-center total-end">{{ r.leave }}</td>
+        {% for day, code in r.cells %}<td class="text-center"><a class="att-cell att-{{ 'N' if code == '-' else (code or 'E') }}" {% if code and code != 'O' %}href="{{ url_for('attendance.mark', date=day.isoformat()) }}"{% endif %} title="{{ day|nice_date }}">{{ code }}</a></td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}{{ empty("No employees to show for this month.", "calendar-x") }}{% endif %}
+</div>
+{% endblock %}

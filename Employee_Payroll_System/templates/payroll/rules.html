@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty %}
+{% block title %}Salary rules{% endblock %}
+{% block subtitle %}Configure allowances and deductions. Changes affect only payroll generated afterwards.{% endblock %}
+{% block actions %}
+<a class="btn btn-light" href="{{ url_for('payroll.list_payrolls') }}"><i class="bi bi-arrow-left me-1"></i>Back</a>
+<a class="btn btn-primary" href="{{ url_for('payroll.edit_rule') }}"><i class="bi bi-plus-lg me-1"></i>Add rule</a>
+{% endblock %}
+{% block content %}
+<div class="alert alert-info"><i class="bi bi-info-circle me-2"></i>The sample rates are demonstration values only. Verify PF, professional tax and any other statutory rules for your organisation, state and financial year.</div>
+<div class="card">
+  {% if components %}
+  <div class="table-responsive"><table class="table table-hover align-middle mb-0">
+    <thead><tr><th>Rule</th><th>Type</th><th>Calculation</th><th class="text-end">Monthly ceiling</th><th>State</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+    {% for c in components %}
+      <tr><td><span class="fw-semibold">{{ c.label }}</span><small class="d-block text-secondary">{{ c.code }}{{ " · built in" if c.is_system }}</small></td>
+        <td><span class="badge badge-soft-{{ 'success' if c.kind == 'earning' else 'danger' }}">{{ c.kind|title }}</span></td>
+        <td>{{ (c.value|float|days) ~ "% of basic" if c.calc_method == "percent" else c.value|money }}</td>
+        <td class="text-end">{{ c.max_amount|money if c.max_amount is not none else "-" }}</td>
+        <td><span class="badge badge-soft-{{ 'success' if c.is_active else 'secondary' }}">{{ "Active" if c.is_active else "Disabled" }}</span></td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-light" href="{{ url_for('payroll.edit_rule', component_id=c.id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+          {% if not c.is_system %}
+          <form method="post" class="d-inline" action="{{ url_for('payroll.delete_rule', component_id=c.id) }}" data-confirm="Delete the rule {{ c.label }}?">
+            {{ delete_form.hidden_tag() }}<button class="btn btn-sm btn-light text-danger" type="submit" title="Delete"><i class="bi bi-trash"></i></button></form>
+          {% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}{{ empty("No rules yet. Only basic salary and bonus will be paid.", "sliders") }}{% endif %}
+</div>
+{% endblock %}

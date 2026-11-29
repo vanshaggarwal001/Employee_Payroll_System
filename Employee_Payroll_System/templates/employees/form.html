@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}{{ "Edit employee" if employee else "Add employee" }}{% endblock %}
+{% block subtitle %}{{ employee.employee_code ~ " · " ~ employee.name if employee else "The employee ID is generated automatically." }}{% endblock %}
+{% block content %}
+<div class="card"><div class="card-body">
+  <form method="post" class="row g-3" novalidate>
+    {{ form.hidden_tag() }}
+    <div class="col-12 section-title">Personal details</div>
+    {{ field(form.name, "col-md-4") }}
+    {{ field(form.email, "col-md-4") }}
+    {{ field(form.phone, "col-md-4", placeholder="9876543210") }}
+    <div class="col-12 section-title">Employment</div>
+    {{ field(form.department, "col-md-4") }}
+    {{ field(form.designation, "col-md-4") }}
+    {{ field(form.joining_date, "col-md-4") }}
+    {{ field(form.basic_salary, "col-md-4") }}
+    {{ field(form.status, "col-md-4") }}
+    {{ field(form.password, "col-md-4", help="Leave blank to keep the current password." if employee else "At least 8 characters with a letter and a number.") }}
+    <div class="col-12 d-flex gap-2">
+      <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg me-1"></i>Save employee</button>
+      <a class="btn btn-light" href="{{ url_for('employees.view_employee', employee_id=employee.id) if employee else url_for('employees.list_employees') }}">Cancel</a>
+    </div>
+  </form>
+</div></div>
+{% endblock %}

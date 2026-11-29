@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}{{ "Edit salary rule" if component else "Add salary rule" }}{% endblock %}
+{% block subtitle %}Percentages are calculated on basic salary.{% endblock %}
+{% block content %}
+<div class="card narrow-lg"><div class="card-body">
+  <form method="post" class="row g-3" novalidate>
+    {{ form.hidden_tag() }}
+    {% if component and component.is_system %}
+      {{ field(form.code, readonly=true) }}
+      {{ field(form.label) }}
+      {{ field(form.kind, disabled=true) }}
+    {% else %}
+      {{ field(form.code, placeholder="e.g. SPECIAL") }}
+      {{ field(form.label) }}
+      {{ field(form.kind) }}
+    {% endif %}
+    {{ field(form.calc_method) }}
+    {{ field(form.value, help="A percentage (0-100) or a monthly amount.") }}
+    {{ field(form.max_amount, help="Optional. Leave blank for no limit.") }}
+    {{ field(form.is_active) }}
+    <div class="col-12 d-flex gap-2"><button class="btn btn-primary" type="submit">Save rule</button><a class="btn btn-light" href="{{ url_for('payroll.rules') }}">Cancel</a></div>
+  </form>
+</div></div>
+{% endblock %}

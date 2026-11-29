@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ "Admin sign in" if role == "admin" else "Employee sign in" }}{% endblock %}
+{% block public %}
+<div class="login-page">
+  <section class="login-hero">
+    <div class="brand p-0"><span class="brand-mark"><i class="bi bi-wallet2"></i></span><span>PayrollPro<small>HR &amp; payroll suite</small></span></div>
+    <div>
+      <h1>People, attendance and payroll in one place.</h1>
+      <ul>
+        <li><i class="bi bi-check2-circle"></i>Employee records and attendance</li>
+        <li><i class="bi bi-check2-circle"></i>Leave approval workflow</li>
+        <li><i class="bi bi-check2-circle"></i>Automatic salary calculation and PDF payslips</li>
+        <li><i class="bi bi-check2-circle"></i>Reports with CSV export</li>
+      </ul>
+    </div>
+    <small>{{ company_name }}</small>
+  </section>
+  <section class="login-panel">
+    <div class="login-box">
+      <ul class="nav nav-pills nav-fill login-tabs mb-4">
+        <li class="nav-item"><a class="nav-link {{ 'active' if role == 'admin' }}" href="{{ url_for('auth.admin_login') }}"><i class="bi bi-shield-lock me-1"></i>Admin</a></li>
+        <li class="nav-item"><a class="nav-link {{ 'active' if role == 'employee' }}" href="{{ url_for('auth.employee_login') }}"><i class="bi bi-person-badge me-1"></i>Employee</a></li>
+      </ul>
+      <h2>Sign in</h2>
+      <p class="text-secondary">{{ "Manage your organisation." if role == "admin" else "View your attendance, leave and payslips." }}</p>
+      {% include "_flashes.html" %}
+      <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+        <label class="form-label" for="identifier">{{ "Username" if role == "admin" else "Email or employee ID" }}</label>
+        <div class="input-group mb-3"><span class="input-group-text"><i class="bi bi-person"></i></span>
+          {{ form.identifier(class="form-control", autofocus=true, required=true, autocomplete="username") }}</div>
+        <label class="form-label" for="password">Password</label>
+        <div class="input-group mb-4"><span class="input-group-text"><i class="bi bi-lock"></i></span>
+          {{ form.password(class="form-control", required=true, autocomplete="current-password") }}
+          <button class="btn btn-outline-secondary" type="button" data-toggle-password="password" aria-label="Show password"><i class="bi bi-eye"></i></button></div>
+        <button class="btn btn-primary btn-lg w-100" type="submit">Sign in <i class="bi bi-arrow-right ms-1"></i></button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

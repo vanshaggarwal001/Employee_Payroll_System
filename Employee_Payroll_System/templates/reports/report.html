@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty, month_select, year_select %}
+{% block title %}{{ title }}{% endblock %}
+{% block subtitle %}{{ rows|length }} row(s){% endblock %}
+{% block actions %}
+<a class="btn btn-light" href="{{ url_for('reports.index') }}"><i class="bi bi-arrow-left me-1"></i>All reports</a>
+<a class="btn btn-primary" href="{{ current_url(export='csv') }}"><i class="bi bi-filetype-csv me-1"></i>Export CSV</a>
+{% endblock %}
+{% block content %}
+<div class="card mb-3"><div class="card-body">
+  <form method="get" class="row g-2 align-items-end">
+    {% if "period" in fields %}<div class="col-6 col-md-2"><label class="form-label">Month</label>{{ month_select(filters.month) }}</div>{% endif %}
+    {% if "period" in fields or "year" in fields %}<div class="col-6 col-md-2"><label class="form-label">Year</label>{{ year_select(filters.year) }}</div>{% endif %}
+    {% if "employee" in fields %}<div class="col-md-3"><label class="form-label">Employee</label><select class="form-select" name="employee_id"><option value="">All employees</option>
+      {% for e in employees %}<option value="{{ e.id }}" {{ 'selected' if e.id == filters.employee_id }}>{{ e.name }} ({{ e.employee_code }})</option>{% endfor %}</select></div>{% endif %}
+    {% if "dates" in fields %}
+      <div class="col-6 col-md-2"><label class="form-label">From</label><input class="form-control" type="date" name="date_from" value="{{ filters.date_from or '' }}"></div>
+      <div class="col-6 col-md-2"><label class="form-label">To</label><input class="form-control" type="date" name="date_to" value="{{ filters.date_to or '' }}"></div>{% endif %}
+    {% if "leave_type" in fields %}<div class="col-md-2"><label class="form-label">Leave type</label><select class="form-select" name="leave_type"><option value="">All types</option>
+      {% for k, v in leave_types.items() %}<option value="{{ k }}" {{ 'selected' if k == filters.leave_type }}>{{ v }}</option>{% endfor %}</select></div>{% endif %}
+    {% if "leave_status" in fields %}<div class="col-md-2"><label class="form-label">Status</label><select class="form-select" name="status"><option value="">Any</option>
+      {% for s in ["pending", "approved", "rejected", "cancelled"] %}<option value="{{ s }}" {{ 'selected' if s == filters.status }}>{{ s|title }}</option>{% endfor %}</select></div>{% endif %}
+    {% if "status" in fields %}<div class="col-md-2"><label class="form-label">Status</label><select class="form-select" name="status"><option value="">Any</option>
+      {% for s in ["generated", "paid"] %}<option value="{{ s }}" {{ 'selected' if s == filters.status }}>{{ s|title }}</option>{% endfor %}</select></div>{% endif %}
+    <div class="col-md-2"><label class="form-label">Department</label><select class="form-select" name="department"><option value="">All</option>
+      {% for d in departments %}<option {{ 'selected' if d == filters.department }}>{{ d }}</option>{% endfor %}</select></div>
+    <div class="col-md-2"><label class="form-label">Search</label><input class="form-control" name="q" value="{{ filters.q }}" placeholder="Name or ID"></div>
+    <div class="col-auto"><button class="btn btn-primary" type="submit">Apply</button> <a class="btn btn-light" href="{{ url_for('reports.show', kind=kind) }}">Reset</a></div>
+  </form>
+</div></div>
+<div class="card">
+  {% if rows %}
+  <div class="table-responsive"><table class="table table-hover mb-0 sortable">
+    <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in rows %}<tr>{% for cell in row %}
+      {%- if cell is money_value %}<td class="text-nowrap" data-value="{{ cell }}">{{ cell|money }}</td>
+      {%- else %}<td>{{ cell }}</td>{% endif %}
+    {%- endfor %}</tr>{% endfor %}</tbody>
+    {% if kind in ["payroll", "salary"] %}
+    <tfoot><tr class="table-light fw-semibold">{% for h in headers %}<td>{% if loop.first %}Total{% elif h in ["Gross", "Deductions", "Net", "Bonus"] %}{{ rows|sum(attribute=loop.index0|string)|money }}{% endif %}</td>{% endfor %}</tr></tfoot>
+    {% endif %}
+  </table></div>
+  {% else %}{{ empty("No data for the selected filters.", "bar-chart") }}{% endif %}
+</div>
+{% endblock %}

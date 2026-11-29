@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import stat, badge, empty, attendance_summary %}
+{% block title %}My dashboard{% endblock %}
+{% block subtitle %}{{ current_user.designation }} &middot; {{ current_user.department }} &middot; {{ current_user.employee_code }}{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{{ url_for('portal.leaves') }}"><i class="bi bi-send me-1"></i>Apply for leave</a>{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-sm-6 col-xl-3">{{ stat("Attendance this month", (attendance.percentage ~ "%") if attendance.percentage is not none else "-", "calendar-check", "success", href=url_for('portal.attendance')) }}</div>
+  <div class="col-sm-6 col-xl-3">{{ stat("Latest net salary", payrolls[0].net_salary|money if payrolls else "-", "currency-rupee", "primary", (month_names[payrolls[0].month] ~ " " ~ payrolls[0].year) if payrolls else "No payslip yet", url_for('portal.salary')) }}</div>
+  <div class="col-sm-6 col-xl-3">{{ stat("Pending requests", pending, "hourglass-split", "warning", href=url_for('portal.leaves')) }}</div>
+  <div class="col-sm-6 col-xl-3">{{ stat("Approved leave days", approved_days, "umbrella", "info", "Requests starting in " ~ year) }}</div>
+</div>
+<div class="card mb-3"><div class="card-header">{{ month_names[month] }} {{ year }}</div><div class="card-body pb-0">{{ attendance_summary(attendance) }}</div></div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Recent payslips</div>
+    <ul class="list-group list-group-flush">{% for p in payrolls %}<li class="list-group-item d-flex justify-content-between align-items-center">
+      <a href="{{ url_for('portal.salary_detail', payroll_id=p.id) }}">{{ month_names[p.month] }} {{ p.year }}</a><span>{{ p.net_salary|money }}
+      <a class="btn btn-sm btn-light ms-2" href="{{ url_for('portal.payslip', payroll_id=p.id) }}" title="Download PDF"><i class="bi bi-download"></i></a></span></li>{% endfor %}</ul>
+    {% if not payrolls %}{{ empty("No salary generated yet.", "receipt") }}{% endif %}</div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Recent leave</div>
+    <ul class="list-group list-group-flush">{% for l in leaves %}<li class="list-group-item d-flex justify-content-between align-items-center">
+      <span>{{ l.type_label }}<small class="d-block text-secondary">{{ l.start_date|nice_date }} &ndash; {{ l.end_date|nice_date }}</small></span>{{ badge(l.status) }}</li>{% endfor %}</ul>
+    {% if not leaves %}{{ empty("You have not applied for leave.", "envelope-open") }}{% endif %}</div></div>
+</div>
+{% endblock %}

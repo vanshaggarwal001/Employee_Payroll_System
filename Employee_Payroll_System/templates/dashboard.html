@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import stat, empty %}
+{% block title %}Dashboard{% endblock %}
+{% block subtitle %}Overview of your workforce and payroll.{% endblock %}
+{% block actions %}
+<a class="btn btn-outline-primary" href="{{ url_for('attendance.mark') }}"><i class="bi bi-calendar-check me-1"></i>Mark attendance</a>
+<a class="btn btn-primary" href="{{ url_for('employees.add_employee') }}"><i class="bi bi-person-plus me-1"></i>Add employee</a>
+{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-sm-6 col-xl-3">{{ stat("Total employees", totals.employees, "people", "primary", href=url_for('employees.list_employees')) }}</div>
+  <div class="col-sm-6 col-xl-3">{{ stat("Active employees", totals.active, "person-check", "success", href=url_for('employees.list_employees', status='active')) }}</div>
+  <div class="col-sm-6 col-xl-3">{{ stat("Monthly payroll", payroll_total|money, "currency-rupee", "info", payroll_label, url_for('payroll.list_payrolls')) }}</div>
+  <div class="col-sm-6 col-xl-3">{{ stat("Pending leave requests", totals.pending, "hourglass-split", "warning", href=url_for('leaves.list_leaves')) }}</div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-xl-8"><div class="card h-100">
+    <div class="card-header">Monthly net payroll (last 6 months)</div>
+    <div class="card-body"><div class="chart-box"><canvas data-chart="bar" data-source="payroll-data" data-label="Net payroll" data-money="1"></canvas></div></div>
+  </div></div>
+  <div class="col-xl-4"><div class="card h-100">
+    <div class="card-header">Attendance &middot; {{ attendance_day|nice_date }}</div>
+    <div class="card-body">
+      {% if expected %}
+      <div class="chart-box chart-small"><canvas data-chart="doughnut" data-source="attendance-data" data-colors="#16a34a,#f59e0b,#dc2626,#2563eb,#cbd5e1"></canvas></div>
+      <div class="d-flex flex-wrap justify-content-center gap-3 mt-3 small">
+        {% for label, value in stats.items() %}<span>{{ label }}: <strong>{{ value }}</strong></span>{% endfor %}
+      </div>
+      {% else %}{{ empty("No active employees to track yet.", "calendar-x") }}{% endif %}
+    </div>
+  </div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-4"><div class="card h-100">
+    <div class="card-header">Employees by department</div>
+    <div class="card-body">
+      {% if department_chart["labels"] %}<div class="chart-box"><canvas data-chart="hbar" data-source="department-data" data-label="Employees"></canvas></div>
+      {% else %}{{ empty("Add employees to see this chart.", "diagram-3") }}{% endif %}
+    </div>
+  </div></div>
+  <div class="col-xl-4"><div class="card h-100">
+    <div class="card-header d-flex justify-content-between">Pending leave <a href="{{ url_for('leaves.list_leaves') }}">View all</a></div>
+    <ul class="list-group list-group-flush">
+      {% for leave in pending_leaves %}
+      <li class="list-group-item">
+        <div class="fw-semibold">{{ leave.employee.name }}</div>
+        <small class="text-secondary">{{ leave.type_label }} &middot; {{ leave.start_date|nice_date }} to {{ leave.end_date|nice_date }} ({{ leave.days }} day(s))</small>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if not pending_leaves %}{{ empty("Nothing waiting for approval.", "check2-all") }}{% endif %}
+  </div></div>
+  <div class="col-xl-4"><div class="card h-100">
+    <div class="card-header">Recent activity</div>
+    <ul class="list-group list-group-flush activity">
+      {% for item in activities %}
+      <li class="list-group-item d-flex gap-3">
+        <i class="bi bi-{{ {'employee': 'person', 'leave': 'envelope-paper', 'payroll': 'cash', 'attendance': 'calendar-check'}.get(item.category, 'dot') }}"></i>
+        <div><div>{{ item.description }}</div><small class="text-secondary">{{ item.created_at.strftime("%d %b, %H:%M") }}</small></div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if not activities %}{{ empty("No activity yet.", "clock-history") }}{% endif %}
+  </div></div>
+</div>
+
+<script type="application/json" id="payroll-data">{{ payroll_chart|tojson }}</script>
+<script type="application/json" id="attendance-data">{{ attendance_chart|tojson }}</script>
+<script type="application/json" id="department-data">{{ department_chart|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>{% endblock %}

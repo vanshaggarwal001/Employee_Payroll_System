@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, payroll_breakdown %}
+{% block title %}Salary details{% endblock %}
+{% block subtitle %}{{ month_names[payroll.month] }} {{ payroll.year }} {{ badge(payroll.status) }}{% if payroll.payment_date %} Paid on {{ payroll.payment_date|nice_date }}{% endif %}{% endblock %}
+{% block actions %}
+<a class="btn btn-light" href="{{ url_for('portal.salary') }}"><i class="bi bi-arrow-left me-1"></i>Back</a>
+<a class="btn btn-primary" href="{{ url_for('portal.payslip', payroll_id=payroll.id) }}"><i class="bi bi-download me-1"></i>Download payslip</a>
+{% endblock %}
+{% block content %}{{ payroll_breakdown(payroll) }}{% endblock %}

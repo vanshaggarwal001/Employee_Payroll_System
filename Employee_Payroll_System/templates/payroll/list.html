@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, pagination, month_select %}
+{% block title %}Payroll{% endblock %}
+{% block subtitle %}Generated salaries, payment status and payslips.{% endblock %}
+{% block actions %}
+<a class="btn btn-outline-primary" href="{{ url_for('payroll.rules') }}"><i class="bi bi-sliders me-1"></i>Salary rules</a>
+<a class="btn btn-primary" href="{{ url_for('payroll.generate') }}"><i class="bi bi-calculator me-1"></i>Generate payroll</a>
+{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body border-bottom">
+    <form class="row g-2" method="get">
+      <div class="col-6 col-lg-2">{{ month_select(month, any_label="All months") }}</div>
+      <div class="col-6 col-lg-2"><select class="form-select" name="year" aria-label="Year"><option value="">All years</option>
+        {% for y in years %}<option {{ 'selected' if y == year }}>{{ y }}</option>{% endfor %}</select></div>
+      <div class="col-sm-6 col-lg-2"><select class="form-select" name="status" aria-label="Status"><option value="">Any status</option>
+        <option value="generated" {{ 'selected' if status == 'generated' }}>Generated</option><option value="paid" {{ 'selected' if status == 'paid' }}>Paid</option></select></div>
+      <div class="col-sm-6 col-lg-4"><input class="form-control" name="q" value="{{ q }}" placeholder="Employee name or ID"></div>
+      <div class="col-lg-2 d-flex gap-2"><button class="btn btn-primary flex-fill" type="submit">Filter</button><a class="btn btn-light" href="{{ url_for('payroll.list_payrolls') }}">Reset</a></div>
+    </form>
+  </div>
+  {% if page.items %}
+  <div class="table-responsive"><table class="table table-hover align-middle mb-0 sortable">
+    <thead><tr><th>Employee</th><th>Month</th><th class="text-end">Gross</th><th class="text-end">Deductions</th><th class="text-end">Net</th><th>Status</th><th class="text-end no-sort">Actions</th></tr></thead>
+    <tbody>
+    {% for p in page.items %}
+      <tr><td data-value="{{ p.employee.name }}"><span class="fw-semibold">{{ p.employee.name }}</span><small class="d-block text-secondary">{{ p.employee.employee_code }}</small></td>
+        <td data-value="{{ p.year * 100 + p.month }}">{{ month_names[p.month] }} {{ p.year }}</td>
+        <td class="text-end" data-value="{{ p.gross_salary }}">{{ p.gross_salary|money }}</td>
+        <td class="text-end" data-value="{{ p.total_deductions }}">{{ p.total_deductions|money }}</td>
+        <td class="text-end fw-semibold" data-value="{{ p.net_salary }}">{{ p.net_salary|money }}</td>
+        <td>{{ badge(p.status) }}</td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-light" href="{{ url_for('payroll.view_payroll', payroll_id=p.id) }}" title="View"><i class="bi bi-eye"></i></a>
+          <a class="btn btn-sm btn-light" href="{{ url_for('payroll.download_payslip', payroll_id=p.id) }}" title="Download PDF"><i class="bi bi-file-earmark-pdf"></i></a></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ pagination(page) }}
+  {% else %}{{ empty("No payroll records found. Use Generate payroll to create them.", "cash-stack") }}{% endif %}
+</div>
+{% endblock %}

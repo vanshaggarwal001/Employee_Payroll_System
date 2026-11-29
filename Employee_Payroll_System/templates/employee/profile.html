@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}My profile{% endblock %}
+{% block subtitle %}Contact HR to correct any detail.{% endblock %}
+{% block actions %}<a class="btn btn-outline-primary" href="{{ url_for('auth.change_password') }}"><i class="bi bi-key me-1"></i>Change password</a>{% endblock %}
+{% block content %}
+<div class="card narrow-lg"><div class="card-body">
+  <div class="d-flex align-items-center gap-3 mb-4"><span class="avatar avatar-lg">{{ current_user.name[0]|upper }}</span>
+    <div><h2 class="h4 mb-1">{{ current_user.name }}</h2>{{ badge(current_user.status) }}</div></div>
+  <table class="table mb-0">
+    {% for label, value in [("Employee ID", current_user.employee_code), ("Email", current_user.email), ("Phone", current_user.phone),
+        ("Department", current_user.department), ("Designation", current_user.designation),
+        ("Joining date", current_user.joining_date|nice_date), ("Basic salary", current_user.basic_salary|money)] %}
+    <tr><th class="text-secondary fw-normal">{{ label }}</th><td>{{ value }}</td></tr>
+    {% endfor %}
+  </table>
+</div></div>
+{% endblock %}

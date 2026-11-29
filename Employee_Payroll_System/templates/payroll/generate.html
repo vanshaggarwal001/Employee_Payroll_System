@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty, month_select, year_select %}
+{% block title %}Generate payroll{% endblock %}
+{% block subtitle %}Review the calculation, add any bonus or extra deduction, then generate.{% endblock %}
+{% block actions %}<a class="btn btn-light" href="{{ url_for('payroll.list_payrolls') }}"><i class="bi bi-arrow-left me-1"></i>Payroll list</a>{% endblock %}
+{% block content %}
+<div class="card mb-3"><div class="card-body">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-6 col-md-3"><label class="form-label">Month</label>{{ month_select(month) }}</div>
+    <div class="col-6 col-md-2"><label class="form-label">Year</label>{{ year_select(year) }}</div>
+    <div class="col-auto"><button class="btn btn-outline-primary" type="submit">Preview</button></div>
+    <div class="col text-md-end text-secondary">{{ done }} payroll record(s) already generated for {{ month_names[month] }} {{ year }}.</div>
+  </form>
+</div></div>
+
+{% if rows %}
+<div class="card">
+  <form method="post" action="{{ url_for('payroll.generate', month=month, year=year) }}"
+        data-confirm="Generate payroll for the selected employees for {{ month_names[month] }} {{ year }}? Attendance for this month will be locked for them.">
+    {{ form.hidden_tag() }}
+    <div class="table-responsive"><table class="table table-hover align-middle mb-0" id="generate-table">
+      <thead><tr><th><input class="form-check-input" type="checkbox" data-check-all aria-label="Select all" checked></th><th>Employee</th><th>Days</th>
+        <th class="text-end">Gross</th><th class="text-end">Deductions</th><th>Bonus</th><th>Other deduction</th><th class="text-end">Net</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        {% set e = r.employee %}
+        {% if r.result %}
+        <tr data-gross="{{ r.result.gross_salary }}" data-deductions="{{ r.result.total_deductions }}">
+          <td><input class="form-check-input row-check" type="checkbox" name="employee_ids" value="{{ e.id }}" checked aria-label="Select {{ e.name }}"></td>
+          <td><span class="fw-semibold">{{ e.name }}</span><small class="d-block text-secondary">{{ e.employee_code }}</small>
+            {% if r.pending %}<span class="badge badge-soft-warning">{{ r.pending }} pending leave &ndash; review first</span>{% endif %}</td>
+          <td><small>{{ r.summary.working_days }} working<br>{{ r.summary.lop_days|days }} loss of pay</small></td>
+          <td class="text-end cell-gross">{{ r.result.gross_salary|money }}</td>
+          <td class="text-end cell-deductions">{{ r.result.total_deductions|money }}</td>
+          <td><input class="form-control form-control-sm amount bonus" type="number" min="0" step="0.01" name="bonus_{{ e.id }}" placeholder="0" aria-label="Bonus"></td>
+          <td><input class="form-control form-control-sm amount other" type="number" min="0" step="0.01" name="other_{{ e.id }}" placeholder="0" aria-label="Other deduction"></td>
+          <td class="text-end fw-semibold cell-net">{{ r.result.net_salary|money }}</td>
+        </tr>
+        {% else %}
+        <tr class="table-warning-soft"><td><input class="form-check-input" type="checkbox" disabled aria-label="Not eligible"></td>
+          <td><span class="fw-semibold">{{ e.name }}</span><small class="d-block text-secondary">{{ e.employee_code }}</small></td>
+          <td colspan="6" class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>{{ r.error }}
+            <a href="{{ url_for('attendance.monthly', month=month, year=year, q=e.employee_code) }}">Check attendance</a></td></tr>
+        {% endif %}
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>Selected net total: <strong id="net-total" data-currency="{{ config.CURRENCY_SYMBOL }}">-</strong></div>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-calculator me-1"></i>Generate selected</button>
+    </div>
+  </form>
+</div>
+{% else %}<div class="card">{{ empty("Nothing left to generate: every eligible active employee already has payroll, or nobody had joined yet.", "check2-circle") }}</div>{% endif %}
+{% endblock %}

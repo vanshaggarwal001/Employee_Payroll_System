@@ -1,0 +1,131 @@
+{% macro field(f, col="col-md-6", help=None) %}
+<div class="{{ col }}">
+  {% if f.type == "BooleanField" %}
+    <div class="form-check form-switch mt-4">
+      {{ f(class="form-check-input", **kwargs) }} {{ f.label(class="form-check-label") }}
+    </div>
+  {% else %}
+    {{ f.label(class="form-label") }}
+    {% set css = ("form-select" if f.type == "SelectField" else "form-control") ~ (" is-invalid" if f.errors else "") %}
+    {% if f.type == "PasswordField" %}
+      {{ f(class=css, autocomplete="new-password", **kwargs) }}
+    {% elif f.type == "DecimalField" %}
+      {{ f(class=css, type="number", step="0.01", min="0", **kwargs) }}
+    {% else %}
+      {{ f(class=css, **kwargs) }}
+    {% endif %}
+    {% for error in f.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+  {% endif %}
+  {% if help %}<div class="form-text">{{ help }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro badge(status) %}
+{% set styles = {"active": "success", "inactive": "secondary", "pending": "warning",
+                 "approved": "success", "rejected": "danger", "cancelled": "secondary",
+                 "generated": "info", "paid": "success"} %}
+<span class="badge rounded-pill badge-soft-{{ styles.get(status, 'secondary') }}">{{ status|title }}</span>
+{% endmacro %}
+
+{% macro empty(message, icon="inbox") %}
+<div class="empty-state"><i class="bi bi-{{ icon }}"></i><p class="mb-0">{{ message }}</p></div>
+{% endmacro %}
+
+{% macro stat(label, value, icon, tone="primary", note=None, href=None) %}
+<div class="card stat-card h-100">
+  <div class="card-body d-flex align-items-center gap-3">
+    <div class="stat-icon tone-{{ tone }}"><i class="bi bi-{{ icon }}"></i></div>
+    <div class="min-w-0">
+      <div class="stat-label">{{ label }}</div>
+      <div class="stat-value">{{ value }}</div>
+      {% if note %}<div class="stat-note">{{ note }}</div>{% endif %}
+    </div>
+    {% if href %}<a href="{{ href }}" class="stretched-link" aria-label="Open {{ label }}"></a>{% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{% macro pagination(page) %}
+{% if page.total %}
+<div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <small class="text-secondary">Showing {{ page.first }}&ndash;{{ page.last }} of {{ page.total }}</small>
+  {% if page.pages > 1 %}
+  <ul class="pagination pagination-sm mb-0">
+    {% for number in page.iter_pages() %}
+      {% if number %}
+        <li class="page-item {{ 'active' if number == page.page }}">
+          <a class="page-link" href="{{ current_url(page=number) }}">{{ number }}</a></li>
+      {% else %}<li class="page-item disabled"><span class="page-link">&hellip;</span></li>{% endif %}
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro month_select(selected, name="month", any_label=None) %}
+<select class="form-select" name="{{ name }}" aria-label="Month">
+  {% if any_label %}<option value="">{{ any_label }}</option>{% endif %}
+  {% for number in range(1, 13) %}
+  <option value="{{ number }}" {{ 'selected' if number == selected }}>{{ month_names[number] }}</option>
+  {% endfor %}
+</select>
+{% endmacro %}
+
+{% macro year_select(selected, name="year") %}
+<select class="form-select" name="{{ name }}" aria-label="Year">
+  {% set latest = current_year() %}
+  {% for y in range(latest, latest - 6, -1) %}
+  <option value="{{ y }}" {{ 'selected' if y == selected }}>{{ y }}</option>
+  {% endfor %}
+</select>
+{% endmacro %}
+
+{% macro attendance_calendar(row) %}
+{% set names = {"P": "Present", "A": "Absent", "H": "Half day", "L": "On leave", "O": "Off", "-": "Not marked", "": ""} %}
+<div class="calendar-grid">
+  {% for label in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] %}<div class="calendar-head">{{ label }}</div>{% endfor %}
+  {% for _ in range(row.cells[0][0].weekday()) %}<div></div>{% endfor %}
+  {% for day, code in row.cells %}
+  <div class="calendar-day att-{{ code if code not in ['-', ''] else ('N' if code == '-' else 'E') }}">
+    <strong>{{ day.day }}</strong><small>{{ names[code] }}</small>
+  </div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro attendance_summary(row) %}
+<div class="row g-3 mb-3">
+  {% for label, value in [("Working days so far", row.working), ("Present", row.present), ("Half days", row.half),
+                          ("Absent", row.absent), ("On leave", row.leave),
+                          ("Attendance", (row.percentage ~ "%") if row.percentage is not none else "-")] %}
+  <div class="col-6 col-md-4 col-xl-2"><div class="mini-stat"><span>{{ label }}</span><strong>{{ value }}</strong></div></div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro payroll_breakdown(payroll) %}
+<div class="row g-3 mb-3">
+  {% for label, value in [("Working days", payroll.working_days), ("Present", payroll.present_days|days),
+      ("Absent", payroll.absent_days|days), ("Paid leave", payroll.paid_leave_days|days),
+      ("Unpaid leave", payroll.unpaid_leave_days|days), ("Loss of pay days", payroll.lop_days|days)] %}
+  <div class="col-6 col-md-4 col-xl-2"><div class="mini-stat"><span>{{ label }}</span><strong>{{ value }}</strong></div></div>
+  {% endfor %}
+</div>
+<div class="row g-3">
+  {% for title, items, total_label, total in [("Earnings", payroll.earnings, "Gross salary", payroll.gross_salary),
+      ("Deductions", payroll.deductions, "Total deductions", payroll.total_deductions)] %}
+  <div class="col-lg-6"><div class="card h-100">
+    <div class="card-header">{{ title }}</div>
+    <table class="table mb-0">
+      <tbody>
+        {% for item in items %}<tr><td>{{ item.label }}</td><td class="text-end">{{ item.amount|money }}</td></tr>
+        {% else %}<tr><td colspan="2" class="text-secondary">No {{ title|lower }}</td></tr>{% endfor %}
+      </tbody>
+      <tfoot><tr class="table-light fw-semibold"><td>{{ total_label }}</td><td class="text-end">{{ total|money }}</td></tr></tfoot>
+    </table>
+  </div></div>
+  {% endfor %}
+</div>
+<div class="net-banner mt-3"><span>Net salary</span><strong>{{ payroll.net_salary|money }}</strong></div>
+{% endmacro %}

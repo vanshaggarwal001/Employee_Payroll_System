@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty, pagination %}
+{% block title %}Employees{% endblock %}
+{% block subtitle %}Search, filter and manage employee records.{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="{{ url_for('employees.add_employee') }}"><i class="bi bi-person-plus me-1"></i>Add employee</a>{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body border-bottom">
+    <form class="row g-2" method="get">
+      <div class="col-lg-5"><div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input class="form-control" name="q" value="{{ q }}" placeholder="Name, ID, email, phone or designation"></div></div>
+      <div class="col-sm-6 col-lg-3"><select class="form-select" name="department" aria-label="Department">
+        <option value="">All departments</option>
+        {% for d in departments %}<option {{ 'selected' if d == department }}>{{ d }}</option>{% endfor %}</select></div>
+      <div class="col-sm-6 col-lg-2"><select class="form-select" name="status" aria-label="Status">
+        <option value="">Any status</option>
+        <option value="active" {{ 'selected' if status == 'active' }}>Active</option>
+        <option value="inactive" {{ 'selected' if status == 'inactive' }}>Inactive</option></select></div>
+      <div class="col-lg-2 d-flex gap-2"><button class="btn btn-primary flex-fill" type="submit">Filter</button>
+        <a class="btn btn-light" href="{{ url_for('employees.list_employees') }}">Reset</a></div>
+    </form>
+  </div>
+  {% if page.items %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 sortable">
+      <thead><tr><th>ID</th><th>Employee</th><th>Department</th><th>Joined</th><th class="text-end">Basic salary</th><th>Status</th><th class="text-end no-sort">Actions</th></tr></thead>
+      <tbody>
+      {% for e in page.items %}
+        <tr>
+          <td class="text-nowrap fw-semibold">{{ e.employee_code }}</td>
+          <td data-value="{{ e.name }}"><div class="d-flex align-items-center gap-2"><span class="avatar">{{ e.name[0]|upper }}</span>
+            <div><a href="{{ url_for('employees.view_employee', employee_id=e.id) }}" class="fw-semibold">{{ e.name }}</a><small class="d-block text-secondary">{{ e.email }}</small></div></div></td>
+          <td>{{ e.department }}<small class="d-block text-secondary">{{ e.designation }}</small></td>
+          <td class="text-nowrap" data-value="{{ e.joining_date.isoformat() }}">{{ e.joining_date|nice_date }}</td>
+          <td class="text-end text-nowrap" data-value="{{ e.basic_salary }}">{{ e.basic_salary|money }}</td>
+          <td>{{ badge(e.status) }}</td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-light" href="{{ url_for('employees.view_employee', employee_id=e.id) }}" title="View"><i class="bi bi-eye"></i></a>
+            <a class="btn btn-sm btn-light" href="{{ url_for('employees.edit_employee', employee_id=e.id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+            <form method="post" class="d-inline" action="{{ url_for('employees.delete_employee', employee_id=e.id) }}"
+                  data-confirm="Delete {{ e.name }} ({{ e.employee_code }})? Attendance, leave and payroll history will be permanently removed. To keep history, set the status to Inactive instead.">
+              {{ delete_form.hidden_tag() }}
+              <button class="btn btn-sm btn-light text-danger" type="submit" title="Delete"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ pagination(page) }}
+  {% else %}{{ empty("No employees match. Adjust the filters or add an employee.", "people") }}{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block subtitle %}Search, filter and export to CSV.{% endblock %}
+{% block content %}
+<div class="row g-3">
+  {% for key, report in reports.items() %}
+  <div class="col-sm-6 col-xl-3"><div class="card report-card h-100"><div class="card-body">
+    <div class="stat-icon tone-primary mb-3"><i class="bi bi-{{ report[3] }}"></i></div>
+    <h2 class="h6">{{ report[0] }}</h2>
+    <a class="stretched-link" href="{{ url_for('reports.show', kind=key) }}">Open report <i class="bi bi-arrow-right"></i></a>
+  </div></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

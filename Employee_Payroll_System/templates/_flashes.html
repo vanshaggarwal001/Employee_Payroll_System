@@ -1,0 +1,9 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for category, message in messages %}
+  <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show d-flex gap-2 {{ 'auto-dismiss' if category in ['success', 'info'] }}" role="alert">
+    <i class="bi bi-{{ {'success': 'check-circle', 'danger': 'x-circle', 'warning': 'exclamation-triangle'}.get(category, 'info-circle') }}-fill"></i>
+    <div>{{ message }}</div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+  {% endfor %}
+{% endwith %}
